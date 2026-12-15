@@ -144,37 +144,19 @@ int ft_board_setup(void *blob, struct bd_info *bd)
 
 	/*
 	 * The console UART is selected at runtime from the dev-cfg handoff
-	 * blob, so hand the kernel a matching devicetree: disable uart3 so no
-	 * ttyPS3 is registered, and repoint stdout-path, which is what a bare
-	 * "earlycon" resolves through (console= only takes effect once the
-	 * real driver probes). The blob has CONFIG_SYS_FDT_PAD headroom here,
-	 * so growing "okay" to "disabled" is safe.
+	 * blob, so hand the kernel a matching devicetree: repoint stdout-path
+	 * to uart4, which is what a bare "earlycon" resolves through (console=
+	 * only takes effect once the real driver probes). Both uart3 and uart4
+	 * are left enabled so each keeps its tty (ttyPS3/ttyPS4); only the
+	 * console selection changes.
 	 */
 	if (uart4_is_console()) {
-		offset = fdt_path_offset(blob, "serial3");	/* uses the alias */
-		if (offset >= 0) {
-			ret = fdt_setprop_string(blob, offset, "status",
-						 "disabled");
-			if (ret)
-				printf("WARNING: Failed to disable uart3 (%d)\n",
-				       ret);
-		}
-
 		offset = fdt_path_offset(blob, "/chosen");
 		if (offset >= 0) {
 			ret = fdt_setprop_string(blob, offset, "stdout-path",
 						 "serial4:115200");
 			if (ret)
 				printf("WARNING: Failed to set stdout-path (%d)\n",
-				       ret);
-		}
-	} else {
-		offset = fdt_path_offset(blob, "serial4");	/* uses the alias */
-		if (offset >= 0) {
-			ret = fdt_setprop_string(blob, offset, "status",
-						 "disabled");
-			if (ret)
-				printf("WARNING: Failed to disable uart4 (%d)\n",
 				       ret);
 		}
 	}
